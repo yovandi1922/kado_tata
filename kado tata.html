@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Console Gallery</title>
+  <style>
+    body {
+      background-color: #e0e0e0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+
+    .console {
+      background-color: #dcdcdc;
+      border-radius: 20px;
+      padding: 20px;
+      width: 260px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .screen {
+      background-color: #ffeaea;
+      border: 8px solid #b82e2e;
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      height: 220px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bear {
+      width: 70px;
+      margin-bottom: 5px;
+    }
+
+    .menu {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+    }
+
+    .menu li {
+      margin: 5px 0;
+      font-weight: bold;
+      color: #3a3a3a;
+    }
+
+    .menu li.active {
+      color: #b82e2e;
+      text-decoration: underline;
+    }
+
+    h3 {
+      margin: 5px 0;
+      color: #b82e2e;
+    }
+    h6 {
+      margin: 5px 0;
+      color: #111111;
+    }
+
+    .instruction {
+      font-size: 12px;
+      color: #333;
+      margin-top: 10px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 25px;
+    }
+
+    .dpad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .up, .down, .left, .right, .center {
+      background-color: #5b6bb5;
+      width: 25px;
+      height: 25px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.1s;
+    }
+
+    .mid {
+      display: flex;
+      gap: 4px;
+    }
+
+    .up:active, .down:active, .left:active, .right:active {
+      transform: scale(0.9);
+      background-color: #3e4c99;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 15px;
+    }
+
+    .a, .b {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      font-weight: bold;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .a {
+      background-color: #ff6666;
+      box-shadow: 0 3px #b84545;
+    }
+
+    .b {
+      background-color: #4444cc;
+      box-shadow: 0 3px #2a2a7a;
+    }
+
+    .a:active, .b:active {
+      transform: translateY(3px);
+      box-shadow: none;
+    }
+
+    .gallery-img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 5px;
+    }
+
+    /* Snake game area */
+    #gameCanvas {
+      background-color: #fff3f3;
+      border: 1px solid #b82e2e;
+      border-radius: 5px;
+    }
+
+    /* Popup foto */
+    .popup {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      display: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div class="console">
+    <div class="screen">
+      <img id="popup" src="image/popup.jpg" class="popup">
+      <div class="content" id="screen-content">
+        <img src="http://pm1.narvii.com/7903/e6859c419ce0f0ac7257a24ef00e1731e5debf2fr1-768-768v2_uhq.jpg" alt="bear" class="bear">
+        <h3>— Happy BirthDay —</h3>
+        <h6>— Tazkia Nurul Janah —</h6>
+        <ul class="menu" id="menu">
+          <li class="active">GALLERY</li>
+          <li>VIDEO</li>
+          <li>SNAKE GAME</li>
+        </ul>
+        <p class="instruction">A: PILIH,  B: KEMBALI</p>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <div class="dpad">
+        <div class="up" id="up"></div>
+        <div class="mid">
+          <div class="left" id="left"></div>
+          <div class="center"></div>
+          <div class="right" id="right"></div>
+        </div>
+        <div class="down" id="down"></div>
+      </div>
+      <div class="action-buttons">
+        <button class="a" id="btnA">A</button>
+        <button class="b" id="btnB">B</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+let currentIndex = 0;
+let currentMenu = 'main';
+let galleryIndex = 0;
+let snakeInterval;
+let snake = [{ x: 5, y: 5 }];
+let direction = { x: 1, y: 0 };
+let food = { x: 8, y: 5 };
+let score = 0;
+let audioPlayer = null;
+let gameAudio = null;
+
+// ================== DATA GALERI ==================
+const galleryData = [
+  { img: "image/tata1.jpeg", audio: "lagu/perempuanku.mp3" },
+  { img: "image/tata2.jpeg", audio: "lagu/oh my love.mp3" },
+  { img: "image/tata3.jpeg", audio: "lagu/merah jambu.mp3" },
+];
+
+// ================== DATA VIDEO ==================
+const videoData = [
+  "vidio/roman.mp4",
+];
+let videoIndex = 0;
+
+function updateMenu() {
+  const menuItems = document.querySelectorAll('#menu li');
+  menuItems.forEach((item, index) => {
+    item.classList.toggle('active', index === currentIndex);
+  });
+}
+
+function selectMenu() {
+  const menuItems = document.querySelectorAll('#menu li');
+  const selected = menuItems[currentIndex].textContent;
+  const screen = document.getElementById('screen-content');
+
+  if (selected === 'GALLERY') {
+    openGallery();
+  } else if (selected === 'VIDEO') {
+    openVideo();
+  } else if (selected === 'SNAKE GAME') {
+    startSnakeGame();
+  }
+}
+
+// ================== GALLERY ==================
+function openGallery() {
+  const screen = document.getElementById('screen-content');
+  const data = galleryData[galleryIndex];
+  screen.innerHTML = `
+    <h3>📷 GALLERY ${galleryIndex + 1}/3</h3>
+    <img src="${data.img}" class="gallery-img">
+    <p class="instruction">← → untuk ganti foto | B: kembali</p>
+  `;
+  playAudio(data.audio);
+  currentMenu = 'gallery';
+}
+
+function playAudio(src) {
+  if (audioPlayer) audioPlayer.pause();
+  audioPlayer = new Audio(src);
+  audioPlayer.play();
+}
+
+function nextGallery() {
+  if (currentMenu === 'gallery') {
+    galleryIndex = (galleryIndex + 1) % galleryData.length;
+    openGallery();
+  }
+}
+
+function prevGallery() {
+  if (currentMenu === 'gallery') {
+    galleryIndex = (galleryIndex - 1 + galleryData.length) % galleryData.length;
+    openGallery();
+  }
+}
+
+// ================== VIDEO PLAYER ==================
+function openVideo() {
+  const screen = document.getElementById('screen-content');
+  const currentVideo = videoData[videoIndex];
+  screen.innerHTML = `
+    <h3>🎬 VIDEO ${videoIndex + 1}/3</h3>
+    <video id="videoPlayer" width="180" height="120" controls autoplay>
+      <source src="${currentVideo}" type="video/mp4">
+      Browser kamu tidak mendukung video.
+    </video>
+    <p class="instruction">love you sayang</p>
+  `;
+  currentMenu = 'video';
+}
+
+function nextVideo() {
+  if (currentMenu === 'video') {
+    videoIndex = (videoIndex + 1) % videoData.length;
+    openVideo();
+  }
+}
+
+function prevVideo() {
+  if (currentMenu === 'video') {
+    videoIndex = (videoIndex - 1 + videoData.length) % videoData.length;
+    openVideo();
+  }
+}
+
+// ================== SNAKE GAME ==================
+const snakeImg = new Image();
+snakeImg.src = "image/tata4.jpg";
+const loveImg = new Image();
+loveImg.src = "image/love.jpg";
+
+function startSnakeGame() {
+  const screen = document.getElementById('screen-content');
+  screen.innerHTML = `<canvas id="snakeCanvas" width="250" height="250"></canvas>
+                      <p class="instruction">Gunakan tombol arah untuk bergerak • B untuk keluar</p>`;
+  currentMenu = 'snake';
+
+  const canvas = document.getElementById('snakeCanvas');
+  const ctx = canvas.getContext('2d');
+
+  snake = [{ x: 5, y: 5 }];
+  direction = { x: 1, y: 0 };
+  food = { x: Math.floor(Math.random() * 10), y: Math.floor(Math.random() * 10) };
+  score = 0;
+
+  clearInterval(snakeInterval);
+  snakeInterval = setInterval(() => updateSnake(ctx), 200);
+
+  if (gameAudio) gameAudio.pause();
+  gameAudio = new Audio("lagu/merah jambu.mp3");
+  gameAudio.loop = true;
+  gameAudio.play();
+
+  document.getElementById('up').onclick = () => { if (direction.y === 0) direction = { x: 0, y: -1 }; };
+  document.getElementById('down').onclick = () => { if (direction.y === 0) direction = { x: 0, y: 1 }; };
+  document.getElementById('left').onclick = () => { if (direction.x === 0) direction = { x: -1, y: 0 }; };
+  document.getElementById('right').onclick = () => { if (direction.x === 0) direction = { x: 1, y: 0 }; };
+  document.getElementById('btnB').onclick = () => goBack();
+}
+
+function updateSnake(ctx) {
+  const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+
+  if (head.x < 0 || head.y < 0 || head.x >= 20 || head.y >= 20 || snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+    clearInterval(snakeInterval);
+    setTimeout(() => {
+      if (confirm("💀 Game Over!\n\nKlik OK untuk main lagi, atau Cancel untuk keluar.")) {
+        startSnakeGame();
+      } else {
+        goBack();
+      }
+    }, 100);
+    return;
+  }
+
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    showLovePopup();
+    food = { x: Math.floor(Math.random() * 10), y: Math.floor(Math.random() * 10) };
+  } else {
+    snake.pop();
+  }
+
+  ctx.clearRect(0, 0, 250, 250);
+  ctx.fillStyle = "#ffeaea";
+  ctx.fillRect(0, 0, 250, 250);
+
+  if (loveImg.complete) {
+    ctx.drawImage(loveImg, food.x * 12, food.y * 12, 12, 12);
+  } else {
+    ctx.fillStyle = "pink";
+    ctx.fillRect(food.x * 12, food.y * 12, 10, 10);
+  }
+
+  snake.forEach(seg => {
+    if (snakeImg.complete) {
+      ctx.drawImage(snakeImg, seg.x * 12, seg.y * 12, 12, 12);
+    } else {
+      ctx.fillStyle = "#b82e2e";
+      ctx.fillRect(seg.x * 12, seg.y * 12, 10, 10);
+    }
+  });
+}
+
+// ================== POPUP FOTO ==================
+let popupIndex = 0;
+function showLovePopup() {
+  const popupImages = ['image/yopan1.jpg', 'image/yopan2.jpeg', 'image/yopan3.jpeg'];
+  const img = document.createElement('img');
+  img.src = popupImages[popupIndex];
+  popupIndex = (popupIndex + 1) % popupImages.length;
+  img.style.position = 'absolute';
+  img.style.top = '50%';
+  img.style.left = '50%';
+  img.style.transform = 'translate(-50%, -50%) scale(0)';
+  img.style.width = '120px';
+  img.style.borderRadius = '10px';
+  img.style.transition = 'transform 0.4s ease';
+  img.style.zIndex = '999';
+  document.body.appendChild(img);
+  setTimeout(() => img.style.transform = 'translate(-50%, -50%) scale(1)', 50);
+  setTimeout(() => img.remove(), 1500);
+}
+
+// ================== NAVIGASI ==================
+function goBack() {
+  const screen = document.getElementById('screen-content');
+  clearInterval(snakeInterval);
+  if (audioPlayer) audioPlayer.pause();
+  if (gameAudio) gameAudio.pause();
+
+  screen.innerHTML = `
+    <img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" alt="bear" class="bear">
+    <h3>— READ ME —</h3>
+    <ul class="menu" id="menu">
+      <li class="active">GALLERY</li>
+      <li>VIDEO</li>
+      <li>SNAKE GAME</li>
+    </ul>
+    <p class="instruction">A: PILIH,  B: KEMBALI</p>
+  `;
+  currentIndex = 0;
+  currentMenu = 'main';
+  galleryIndex = 0;
+  bindMenuAgain();
+}
+
+function bindMenuAgain() {
+  document.getElementById('up').onclick = () => {
+    if (currentMenu === 'main') {
+      currentIndex = (currentIndex - 1 + 3) % 3;
+      updateMenu();
+    }
+  };
+  document.getElementById('down').onclick = () => {
+    if (currentMenu === 'main') {
+      currentIndex = (currentIndex + 1) % 3;
+      updateMenu();
+    }
+  };
+  document.getElementById('left').onclick = () => {
+    if (currentMenu === 'gallery') prevGallery();
+    if (currentMenu === 'video') prevVideo();
+  };
+  document.getElementById('right').onclick = () => {
+    if (currentMenu === 'gallery') nextGallery();
+    if (currentMenu === 'video') nextVideo();
+  };
+  document.getElementById('btnA').onclick = selectMenu;
+  document.getElementById('btnB').onclick = goBack;
+}
+
+bindMenuAgain();
+</script>
+
+
+</body>
+</html>
